@@ -80,6 +80,17 @@ export async function autoplayCommand(args: Args): Promise<void> {
     result.finalState as { baseline: { completionOrder: string[] } },
   );
   if (ending) process.stderr.write(`ending: ${ending}\n`);
+  if (result.reason === "max-steps" && !ending) {
+    const tip =
+      args.persona === "extractor"
+        ? "tip: extractor on sengoku-raid often hits max-steps in a flee/rest loop. " +
+          "Try --persona delver or `bun run autoplay` to push combat/deeper maps; " +
+          "named ending_* scripts still need bond/pulse progress.\n"
+        : "tip: max-steps with no ending. On sengoku-raid, named ending_* scripts " +
+          "need bond/pulse progress (see game fixtures); extractor is a flee-fuzz " +
+          "persona, delver pushes combat (`bun run autoplay`).\n";
+    process.stderr.write(tip);
+  }
 
   process.stdout.write(
     JSON.stringify({
@@ -97,7 +108,8 @@ function findEnding(state: {
   const completed = state.baseline.completionOrder;
   for (let i = completed.length - 1; i >= 0; i--) {
     const id = completed[i];
-    if (id && /^00[5-9]/.test(id)) return id;
+    // Classic VN scaffolds use 005–009; sengoku-raid uses ending_*.
+    if (id && (/^00[5-9]/.test(id) || id.startsWith("ending_"))) return id;
   }
   return null;
 }

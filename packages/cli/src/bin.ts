@@ -38,7 +38,14 @@ COMMANDS
 
   autoplay <game-dir> --persona NAME [-v|--verbose] [--max-steps N] [--seed N]
       Have a built-in AI persona play through the game and report the ending.
-      Personas: greedy / charmer / rude / random
+      Personas: greedy / charmer / rude / random / hunter / extractor / delver
+        greedy     highest effectsHint sum (gentle default)
+        charmer    always last available option
+        rude       prefer second option / colder routes
+        random     uniform random (path stress-test)
+        hunter     training-hub: hunt, else sleep / shrine
+        extractor  extraction-shooter: flee / extract / never slug it out
+        delver     extraction-shooter: always fight / push deepest
       Without -v, only prints the final JSON summary to stdout.
 
   init     <dir> [--preset vn|training] [--eject] [--force]

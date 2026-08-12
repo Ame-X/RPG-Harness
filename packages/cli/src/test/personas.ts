@@ -6,6 +6,15 @@ export type Persona = (
   step: number,
 ) => Promise<Input | null>;
 
+// sengoku-raid chain sizes (maps/*.yaml with that `chain:`). Used by
+// delver to know when a raid is fully explored despite lazy `visited`.
+const SENGOKU_CHAIN_SIZE: Record<string, number> = {
+  mt_houkyou: 5,
+  kuro_swamp: 5,
+  sumida_river: 6,
+  hell_gate: 3,
+};
+
 function pickFirstAvailableChoice(output: Output): Input | null {
   if (output.type !== "choice") return null;
   const i = output.options.findIndex((o) => o.available);
@@ -189,9 +198,9 @@ export const personas: Record<string, Persona> = {
   // sengoku-raid: aggressive opposite of extractor. Always fights,
   // pushes into unvisited zones, only extracts when fully explored.
   // Useful for proving combat / death / boss paths are reachable.
-  // Knows about module state (state["sengoku-raid"].raid.zones) to
-  // make smart movement choices — without that, the persona oscillates
-  // between visited zones forever.
+  // Reads module state `raid.visited` (lazy per-map instances). Missing
+  // keys mean "not entered yet". Menu titles also mark （既訪） — used as
+  // a fallback so movement still progresses if state shape drifts.
   delver: async (output, state) => {
     if (output.type === "hubMenu") {
       const acts = output.snapshot.activities.filter((a) => a.available);
@@ -216,21 +225,35 @@ export const personas: Record<string, Persona> = {
       if (search) return { type: "doActivity", id: search.id };
       // 3. Prefer moving to an UNVISITED zone (read module state to know).
       const raid = (state as Record<string, unknown>)["sengoku-raid"] as
-        | { raid?: { zones?: Record<string, { visited?: boolean }> } }
+        | {
+            raid?: {
+              chain?: string;
+              visited?: Record<string, { visited?: boolean }>;
+            };
+          }
         | undefined;
-      const zones = raid?.raid?.zones;
+      const visited = raid?.raid?.visited;
       const moveActs = acts.filter((a) => a.id.startsWith("move:"));
-      if (moveActs.length > 0 && zones) {
+      if (moveActs.length > 0) {
         const toUnvisited = moveActs.find((a) => {
           const target = a.id.slice("move:".length);
-          return zones[target] && !zones[target]!.visited;
+          if (visited) return !visited[target]?.visited;
+          // Fallback: raid menu titles append （既訪） once entered.
+          return !a.title.includes("（既訪）");
         });
         if (toUnvisited) return { type: "doActivity", id: toUnvisited.id };
       }
-      // 4. Extract ONLY if every zone in the map has been visited.
+      // 4. Extract ONLY once every map in the active chain has been
+      //    entered. `visited` is lazy (only entered maps appear), so we
+      //    compare against known chain sizes from examples/sengoku-raid/maps.
+      const chainSize = raid?.raid?.chain
+        ? SENGOKU_CHAIN_SIZE[raid.raid.chain]
+        : undefined;
+      const enteredCount = visited
+        ? Object.values(visited).filter((z) => z?.visited === true).length
+        : 0;
       const allVisited =
-        zones !== undefined &&
-        Object.values(zones).every((z) => z?.visited === true);
+        chainSize !== undefined && enteredCount >= chainSize;
       const extract = find((id) => id === "extract");
       if (allVisited && extract) return { type: "doActivity", id: extract.id };
       // 5. Some zones still unvisited but no unvisited neighbor — take
@@ -238,7 +261,7 @@ export const personas: Record<string, Persona> = {
       if (moveActs.length > 0) return { type: "doActivity", id: moveActs[0]!.id };
       // 6. Cornered: extract (if we can) or quit.
       if (extract) return { type: "doActivity", id: extract.id };
-      // 6. Hub-side: rest if hurt, then depart on hardest map
+      // Hub-side: rest if hurt, then depart on hardest map
       const rest = find((id) => id === "rest");
       if (rest) return { type: "doActivity", id: rest.id };
       const departs = acts.filter((a) => a.id.startsWith("depart:"));
