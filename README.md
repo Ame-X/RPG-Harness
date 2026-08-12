@@ -9,8 +9,16 @@ A game is a folder. You play it in your terminal — from a main menu, with save
 ```bash
 bun install
 bun run play              # boot 妖刀奇譚 — the bundled flagship game
-bun run autoplay          # watch a built-in AI persona play through
+bun run autoplay          # watch delver push through sengoku-raid
 ```
+
+`node-pty` (root optionalDependency) needs a C/C++ toolchain (`make`, a C/C++
+compiler, python) for its native build — it is only used by `rpgh screenshot`.
+On clean CI/containers without build tools, a failed native compile used to turn
+the whole `bun install` red; as an optionalDependency it no longer fails the
+install. If scripts are still a problem, `bun install --ignore-scripts` is enough
+for play / autoplay / fixtures / web; screenshot stays unavailable until the
+native build succeeds.
 
 ## Make your own
 
@@ -324,9 +332,20 @@ here to gameplay regression.
 ## Built-in personas (no API key)
 
 ```bash
-rpgh autoplay ./examples/sengoku-raid --persona extractor -v   # always extract / flee / sell
+bun run autoplay          # delver — better "watch it finish" demo on sengoku-raid
+bun run autoplay:fuzz     # extractor — flee / extract fuzz; often hits max-steps
 rpgh autoplay ./examples/sengoku-raid --persona delver    -v   # always attack / push deepest
+rpgh autoplay ./examples/sengoku-raid --persona extractor -v   # always extract / flee / sell
 ```
+
+On flagship `examples/sengoku-raid`, `extractor` is a "can play without fighting"
+fuzz persona: it prefers withdraw / rest / sell loops and often stops at
+`--max-steps` with no story ending (`ending: null`). Prefer `delver` (or
+`bun run autoplay`) when you want a playthrough that actually fights and pushes
+deeper maps instead of idling in that loop. Named story endings (`ending_*`)
+still need bond / pulse progress — delver is the clearer demo for the raid
+loop, not a guarantee of `gameEnd` in one short run. Keep `extractor` /
+`bun run autoplay:fuzz` for coverage that avoids hard fights.
 
 Generic personas — `greedy`, `charmer`, `rude`, `random`, `hunter` — also ship
 for any game (always-first / always-last / always-second / uniform-random /
