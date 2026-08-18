@@ -192,7 +192,7 @@ export function WebPlayScreen({
           ログ
         </button>
         <button className="hud-btn" onClick={() => setShowArtBook(true)}>
-          設定集
+          図鑑
         </button>
       </div>
       {showBacklog && (

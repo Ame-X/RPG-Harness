@@ -45,7 +45,12 @@ body {
 }
 .picker-sub {
   color: var(--dim);
-  margin: 4px 0 32px;
+  margin: 4px 0 8px;
+}
+.picker-hint {
+  color: var(--dim);
+  font-size: 13px;
+  margin: 0 0 28px;
 }
 .picker-list {
   list-style: none;
