@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from "react";
 import type { ComposedState, Game } from "@rpg-harness/engine";
 import { listGames, loadWebGame } from "./loadGame";
-import { clearState, hasSave, loadState, saveState } from "./session";
+import { clearState, hasSave, loadBacklog, loadState, saveBacklog, saveState } from "./session";
 import { WebPlayScreen } from "./WebPlayScreen";
 
 interface Loaded {
@@ -9,6 +9,7 @@ interface Loaded {
   game: Game;
   assetUrls: Record<string, string>;
   initialState?: ComposedState;
+  initialBacklog?: import("@rpg-harness/frontend-core").BacklogEntry[];
 }
 
 export function App() {
@@ -28,7 +29,7 @@ export function App() {
         id,
         game,
         assetUrls,
-        ...(saved ? { initialState: saved } : {}),
+        ...(saved ? { initialState: saved, initialBacklog: loadBacklog(id) } : {}),
       });
     } catch (err) {
       setError(err instanceof Error ? `${err.message}\n${err.stack ?? ""}` : String(err));
@@ -51,7 +52,9 @@ export function App() {
         game={loaded.game}
         assetUrls={loaded.assetUrls}
         {...(loaded.initialState ? { initialState: loaded.initialState } : {})}
+        {...(loaded.initialBacklog ? { initialBacklog: loaded.initialBacklog } : {})}
         onState={(s) => saveState(loaded.id, s)}
+        onBacklog={(log) => saveBacklog(loaded.id, log)}
         onExit={exit}
       />
     );

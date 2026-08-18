@@ -47,7 +47,9 @@ interface Props {
   game: Game;
   assetUrls: Record<string, string>;
   initialState?: ComposedState;
+  initialBacklog?: BacklogEntry[];
   onState?: (state: ComposedState) => void;
+  onBacklog?: (backlog: BacklogEntry[]) => void;
   onExit?: () => void;
 }
 
@@ -55,10 +57,15 @@ export function WebPlayScreen({
   game,
   assetUrls,
   initialState,
+  initialBacklog,
   onState,
+  onBacklog,
   onExit,
 }: Props) {
-  const [model, dispatch] = useReducer(modelReducer, initialModel);
+  const [model, dispatch] = useReducer(modelReducer, {
+    ...initialModel,
+    backlog: initialBacklog ?? [],
+  });
   const engineRef = useRef<Engine | null>(null);
   const runnerRef = useRef<AsyncGenerator<Output, void, Input> | null>(null);
   const processingRef = useRef(false);
@@ -105,6 +112,10 @@ export function WebPlayScreen({
     // engine is rebuilt only when the game identity changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game, initialState]);
+
+  useEffect(() => {
+    onBacklog?.(model.backlog);
+  }, [model.backlog, onBacklog]);
 
   const sendInput = useCallback(
     async (input: Input) => {
@@ -158,11 +169,9 @@ export function WebPlayScreen({
             ← 主菜单
           </button>
         )}
-        {model.backlog.length > 0 && (
-          <button className="hud-btn" onClick={() => setShowBacklog(true)}>
-            回看
-          </button>
-        )}
+        <button className="hud-btn" onClick={() => setShowBacklog(true)}>
+          回看
+        </button>
         <button className="hud-btn" onClick={() => setShowArtBook(true)}>
           設定集
         </button>
@@ -327,6 +336,9 @@ function BacklogOverlay({
           </button>
         </div>
         <div className="backlog-scroll">
+          {entries.length === 0 && (
+            <p className="backlog-narration">まだログがありません</p>
+          )}
           {entries.map((entry, i) => {
             if (entry.kind === "sceneBreak") return <hr key={i} className="scene-break" />;
             if (entry.kind === "dialogue")

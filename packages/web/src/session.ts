@@ -1,4 +1,5 @@
 import type { ComposedState } from "@rpg-harness/engine";
+import type { BacklogEntry } from "@rpg-harness/frontend-core";
 
 // Browser twin of packages/cli/src/session.ts. The CLI persists one
 // state.json per session under the game's .rpg-harness dir; in the
@@ -8,12 +9,18 @@ import type { ComposedState } from "@rpg-harness/engine";
 // that lets the CLI write state.json.
 //
 // Key namespace is per-game so one bundle's many games keep independent
-// saves: rpgh:save:<gameId>.
+// saves: rpgh:save:<gameId>. Backlog is a screen-model concern (not
+// engine state) and lives next door at rpgh:backlog:<gameId>.
 
 const PREFIX = "rpgh:save:";
+const BACKLOG_PREFIX = "rpgh:backlog:";
 
 function key(gameId: string): string {
   return PREFIX + gameId;
+}
+
+function backlogKey(gameId: string): string {
+  return BACKLOG_PREFIX + gameId;
 }
 
 export function loadState(gameId: string): ComposedState | null {
@@ -37,9 +44,29 @@ export function saveState(gameId: string, state: ComposedState): void {
   }
 }
 
+export function loadBacklog(gameId: string): BacklogEntry[] {
+  try {
+    const raw = localStorage.getItem(backlogKey(gameId));
+    if (raw === null) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as BacklogEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveBacklog(gameId: string, backlog: BacklogEntry[]): void {
+  try {
+    localStorage.setItem(backlogKey(gameId), JSON.stringify(backlog));
+  } catch {
+    // best-effort, same as saveState
+  }
+}
+
 export function clearState(gameId: string): void {
   try {
     localStorage.removeItem(key(gameId));
+    localStorage.removeItem(backlogKey(gameId));
   } catch {
     // ignore
   }
