@@ -293,9 +293,12 @@ function StageView({
 function StatusBar({ snapshot }: { snapshot: HubSnapshot }) {
   return (
     <div className="status-bar">
-      <span className="status-day">
-        Day {snapshot.day}/{snapshot.maxDay} · {snapshot.slotName}
-      </span>
+      {snapshot.maxDay > 0 && (
+        <span className="status-day">
+          Day {snapshot.day}/{snapshot.maxDay}
+          {snapshot.slotName ? ` · ${snapshot.slotName}` : ""}
+        </span>
+      )}
       {snapshot.stats.map((s) => (
         <span key={s.id} className="status-stat">
           {s.name} {s.value}/{s.max}
