@@ -111,6 +111,10 @@ export async function* runScript(
                 : beat.candidateEmotion;
           }
         }
+        // Lines without a candidate emotion still need the speaker on
+        // stage — otherwise a splash :cg + :hide-cg leaves the cast
+        // empty the moment they start talking (#38).
+        ensureSpeakerPortrait(ctx, beat.speaker);
         const input = yield {
           type: "dialogue",
           speakerId: beat.speaker,
@@ -213,7 +217,8 @@ export async function* runScript(
           const ch = ctx.game.characters.find(
             (c) => c.id === beat.characterId,
           );
-          resolved = ch?.portraits?.[beat.emotion] ?? null;
+          resolved =
+            ch?.portraits?.[beat.emotion] ?? ch?.portraits?.default ?? null;
         }
         state.baseline.visuals.portraits[beat.slot] = resolved;
         break;
@@ -240,6 +245,22 @@ export async function* runScript(
   }
   clearStageOnScriptEnd(ctx);
   return true;
+}
+
+function ensureSpeakerPortrait(ctx: PresetContext, speakerId: string): void {
+  if (speakerId === "narrator") return;
+  const ch = ctx.game.characters.find((c) => c.id === speakerId);
+  const portraits = ch?.portraits;
+  if (!portraits) return;
+  const path =
+    portraits.default ?? portraits.smile ?? Object.values(portraits)[0];
+  if (!path) return;
+  const own = new Set(Object.values(portraits));
+  const onStage = Object.values(ctx.state.baseline.visuals.portraits).some(
+    (p) => p !== null && own.has(p),
+  );
+  if (onStage) return;
+  ctx.state.baseline.visuals.portraits.center = path;
 }
 
 // Scene teardown: a finished script clears its cast off the stage —
