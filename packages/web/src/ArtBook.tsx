@@ -28,7 +28,7 @@ export function ArtBook({
 
   if (packs.length === 0) {
     return (
-      <div className="backlog-overlay" onClick={onClose}>
+      <div className="backlog-overlay" onClick={onClose} role="dialog" aria-label="図鑑">
         <div className="backlog-inner" onClick={(e) => e.stopPropagation()}>
           <div className="backlog-head">
             <span>図鑑</span>
@@ -45,7 +45,7 @@ export function ArtBook({
   const pack = packs[Math.min(active, packs.length - 1)]!;
 
   return (
-    <div className="backlog-overlay" onClick={onClose}>
+    <div className="backlog-overlay" onClick={onClose} role="dialog" aria-label="図鑑">
       <div className="backlog-inner artbook-inner" onClick={(e) => e.stopPropagation()}>
         <div className="backlog-head">
           <span>図鑑</span>
