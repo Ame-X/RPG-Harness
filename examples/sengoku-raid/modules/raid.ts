@@ -434,17 +434,22 @@ function buildAffectionSnapshots(ctx: Ctx) {
     }));
 }
 
-
+// Engine evaluateCondition reasons are machine-greppable (affection.kagari,
+// switch.befriended_*, script ids). Rewrite them before they hit the hub
+// menu so the player only sees Japanese copy.
 function playerFacingReason(reason: string, ctx: Ctx): string {
   let s = reason;
   for (const c of ctx.game.characters) {
     s = s.replaceAll(`affection.${c.id}`, `${c.name}の好感度`);
-    s = s.replaceAll(`switch.befriended_${c.id}`, `${c.name}と打ち解けた印`);
+    s = s.replaceAll(`switch.befriended_${c.id}`, `${c.name}と打ち解けていること`);
+    s = s.replaceAll(`switch.road_${c.id}_2_seen`, `${c.name}との道中を見ていること`);
     s = s.replaceAll(`character ${c.id}`, c.name);
   }
-  for (const script of ctx.game.scripts) {
-    if (script.id && script.title) s = s.replaceAll(script.id, script.title);
+  const scripts = [...ctx.game.scripts].sort((a, b) => b.id.length - a.id.length);
+  for (const script of scripts) {
+    if (script.id && script.title) s = s.replaceAll(script.id, `「${script.title}」`);
   }
+  s = s.replace(/switch\.\w+/g, "条件");
   return s.replaceAll("zone_haunt", "回想");
 }
 
