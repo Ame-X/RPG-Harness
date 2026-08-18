@@ -143,8 +143,20 @@ export function WebPlayScreen({
     return () => window.removeEventListener("keydown", onKey);
   }, [model.stage.kind, showBacklog, showArtBook, sendInput, onExit]);
 
+  const advanceIfText = (e: React.MouseEvent) => {
+    if (showBacklog || showArtBook) return;
+    const t = e.target as HTMLElement | null;
+    if (t?.closest(".hud, .hub-panel, .choice-panel, .ended-panel, .backlog-overlay, .artbook")) {
+      return;
+    }
+    const k = model.stage.kind;
+    if (k === "narration" || k === "dialogue") {
+      void sendInput({ type: "next" });
+    }
+  };
+
   return (
-    <div className="play-root">
+    <div className="play-root" onClick={advanceIfText}>
       <VisualLayer visuals={model.visuals} assetMap={assetMap} assetUrls={assetUrls} />
       {model.stage.kind === "hubMenu" && (
         <StatusBar snapshot={model.stage.snapshot} />
