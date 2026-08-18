@@ -74,7 +74,10 @@ export function App() {
                 <button
                   className="picker-fresh"
                   title="セーブを消して最初から"
-                  onClick={() => start(g.id, true)}
+                  onClick={() => {
+                    if (!window.confirm("セーブを消して最初からにしますか？")) return;
+                    start(g.id, true);
+                  }}
                 >
                   最初から
                 </button>

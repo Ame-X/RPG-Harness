@@ -16,6 +16,7 @@ export default defineConfig({
   root: path.resolve(import.meta.dirname),
   plugins: [react()],
   server: {
+    host: true,
     port: Number(process.env.WEB_PORT ?? 5174),
     strictPort: true,
     fs: { allow: [repoRoot] },
