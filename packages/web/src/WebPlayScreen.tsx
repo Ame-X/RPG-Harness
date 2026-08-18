@@ -191,7 +191,11 @@ export function WebPlayScreen({
         <button className="hud-btn" onClick={() => setShowBacklog(true)}>
           ログ
         </button>
-        <button className="hud-btn" onClick={() => setShowArtBook(true)}>
+        <button
+          className="hud-btn"
+          onClick={() => setShowArtBook(true)}
+          aria-label="図鑑"
+        >
           図鑑
         </button>
       </div>
@@ -263,6 +267,7 @@ function StageView({
     case "hubMenu":
       return (
         <div className="hub-panel">
+          <p className="hub-advance-hint">テキストは Space / クリックで進めます</p>
           <ul className="activity-list">
             {stage.snapshot.activities.map((a) => (
               <li key={a.id}>
