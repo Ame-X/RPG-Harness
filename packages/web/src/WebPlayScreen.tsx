@@ -123,13 +123,20 @@ export function WebPlayScreen({
     [commit],
   );
 
-  // Keyboard: Space/Enter advances text beats; Esc exits. Selection on
+  // Keyboard: Space/Enter advances text beats; Esc closes backlog/artbook
+  // first (CLI overlay-first), then exits to hub. Selection on
   // choice/hub/scriptComplete is click-driven (each option carries its
   // own index/id), so no cursor key-walking is needed here.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && onExit) {
-        onExit();
+      if (e.key === "Escape") {
+        if (showBacklog) {
+          setShowBacklog(false);
+        } else if (showArtBook) {
+          setShowArtBook(false);
+        } else if (onExit) {
+          onExit();
+        }
         return;
       }
       if (showBacklog || showArtBook) return;
