@@ -9,7 +9,7 @@ stats:
 narrations:
   intro: "灯心が一斉に揺れる。藪から這い出してきたのは——HP {hp} の{name}。"
   victory: "鬼は霧散した。妖力が刀に吸い込まれる——霊体化 -{absorb}。"
-  escape: "鬼の爪が掠めた。逃げ場のない傷——体力 -{damage}, 灵体化 +{spectralGain}。"
+  escape: "鬼の爪が掠めた。逃げ場のない傷——体力 -{damage}, 霊体化 +{spectralGain}。"
 # 交渉「聞き出す」で語る一節。下級の鬼はまだ言葉を半分覚えている。
 # Module reads this via enemy.custom.negotiate_lore (the engine's
 # narrations schema only models intro/victory/escape).
@@ -21,4 +21,4 @@ negotiate_drop: soul_shard
 
 戦闘での扱い：
 - 妖刀威力が 5 以上なら一撃で倒せる確率が高い
-- 連戦すると灵体化が積もる
+- 連戦すると霊体化が積もる
