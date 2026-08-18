@@ -1,8 +1,8 @@
 name: 提案E：infoshop_basic を買うと intel_active="basic"、ryo-50、intel_count+1
 description: |
   Cheapest band — no intellect requirement, 50 両. After purchase
-  intel_active becomes "basic" and the hub stops surfacing the
-  infoshop bands (until the briefing is read).
+  intel_active becomes "basic". The catalog stays visible; the handler
+  still blocks a second buy until the briefing is read.
 state:
   baseline:
     completedScripts:
