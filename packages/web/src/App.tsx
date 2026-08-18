@@ -60,7 +60,7 @@ export function App() {
   return (
     <div className="picker">
       <h1 className="picker-title">RPG-Harness</h1>
-      <p className="picker-sub">headless RPG Maker — web</p>
+      <p className="picker-sub">ヘッドレス RPG Maker — Web</p>
       <ul className="picker-list" key={tick}>
         {games.map((g) => {
           const saved = hasSave(g.id);
