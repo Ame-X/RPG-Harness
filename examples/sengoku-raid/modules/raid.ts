@@ -435,6 +435,20 @@ function buildAffectionSnapshots(ctx: Ctx) {
     }));
 }
 
+
+function playerFacingReason(reason: string, ctx: Ctx): string {
+  let s = reason;
+  for (const c of ctx.game.characters) {
+    s = s.replaceAll(`affection.${c.id}`, `${c.name}の好感度`);
+    s = s.replaceAll(`switch.befriended_${c.id}`, `${c.name}と打ち解けた印`);
+    s = s.replaceAll(`character ${c.id}`, c.name);
+  }
+  for (const script of ctx.game.scripts) {
+    if (script.id && script.title) s = s.replaceAll(script.id, script.title);
+  }
+  return s.replaceAll("zone_haunt", "回想");
+}
+
 function buildHubMenu(ctx: Ctx): Output {
   const m = moduleState(ctx);
   const activities: HubActivity[] = [];
@@ -458,7 +472,6 @@ function buildHubMenu(ctx: Ctx): Output {
       description: "好感度 +1（50 両）",
       category: "social",
       cost: 0,
-      effectsHint: `${char.name}+1 ryo-50`,
       available: ryo >= 50,
       lockedReason: ryo < 50 ? "両が足りない" : undefined,
     });
@@ -480,7 +493,7 @@ function buildHubMenu(ctx: Ctx): Output {
         category: "social",
         cost: 0,
         available: r.ok,
-        ...(r.ok ? {} : { lockedReason: r.reason }),
+        ...(r.ok ? {} : { lockedReason: playerFacingReason(r.reason ?? "条件不足", ctx) }),
       });
     }
   }
@@ -876,7 +889,7 @@ function buildRaidMenu(ctx: Ctx): Output {
         kind: "action",
         actionKind: "negotiate_release",
         title: `逃がす — ${enemyName(ctx, inst.encounter.enemyId)}`,
-        description: "霊体化 -2、戦利品なし、その鬼種の zone_haunt 解錠",
+        description: "霊体化 -2、戦利品なし、その鬼種の回想が解錠",
         category: "combat",
         cost: 0,
         available: true,
