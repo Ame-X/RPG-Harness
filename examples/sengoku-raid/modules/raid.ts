@@ -827,7 +827,7 @@ function buildRaidMenu(ctx: Ctx): Output {
       id: "imbue:oni",
       kind: "action",
       actionKind: "imbue_oni",
-      title: `鬼の脈に流す（威力 +${Math.max(3, Math.floor(absorb / 2))}、灵体化 +3）`,
+      title: `鬼の脈に流す（威力 +${Math.max(3, Math.floor(absorb / 2))}、霊体化 +3）`,
       description: `「喰らう」の脈絡。刀が跳ね上がる代償に、お主の身体も鬼に近づく`,
       category: "spirit",
       cost: 0,
