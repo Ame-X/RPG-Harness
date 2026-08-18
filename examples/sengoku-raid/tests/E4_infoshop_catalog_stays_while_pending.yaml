@@ -1,0 +1,48 @@
+name: 提案E：未読 intel があっても情報屋の他帯が見える
+description: |
+  After buying basic (intel_active="basic"), the hub must still list
+  the 100/200/300 catalog rows (locked as appropriate) plus the
+  pending memo. The directory must not collapse to only 情報屋の覚書を読む.
+state:
+  baseline:
+    completedScripts:
+      - 000_intro
+    inventory:
+      ryo: 50
+    characters:
+      player:
+        stats:
+          hp: 30
+          mental: 8
+          spectral: 10
+          intellect: 0
+    variables:
+      intel_active: basic
+      intel_count: 1
+  sengoku-raid:
+    metCharacters: []
+    raid: null
+    companion: null
+    companionHp: 0
+    pulsePending: null
+inputs: []
+assertions:
+  - kind: activity
+    id: script:intel_briefing
+    available: true
+    titleIncludes: 情報屋の覚書を読む
+  - kind: activity
+    id: infoshop_loot
+    present: true
+    available: false
+  - kind: activity
+    id: infoshop_yaodao
+    present: true
+    available: false
+  - kind: activity
+    id: infoshop_hidden
+    present: true
+    available: false
+  - kind: activity
+    id: infoshop_basic
+    present: true

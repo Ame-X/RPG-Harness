@@ -659,30 +659,30 @@ function buildHubMenu(ctx: Ctx): Output {
       requiresFrag: true,
     },
   ];
-  // Only show infoshop band when player can afford the cheapest AND
-  // hasn't already bought intel that's still unread.
-  if (intelActive === "") {
-    for (const band of infoshopBands) {
-      const ok =
-        ryo >= band.cost &&
-        intellect >= band.intellectMin &&
-        (!band.requiresFrag ||
-          (ctx.state.baseline.inventory.cursed_blade_fragment ?? 0) >= 1);
-      activities.push({
-        id: band.id,
-        kind: "action",
-        actionKind: band.id,
-        title: band.title,
-        description: band.desc,
-        category: "shop",
-        cost: 0,
-        available: ok,
-        lockedReason: ok
-          ? undefined
-          : `両 ≥${band.cost}、学識 ≥${band.intellectMin}${band.requiresFrag ? "、呪われし刃の欠片 ≥1" : ""} が要る`,
-      });
-    }
-  } else {
+  // Always list the four-tier catalog (locked/affordable as gated).
+  // Pending unread intel must not hide 100/200/300 — the shop should
+  // still read as a directory, plus a memo row to read (#21).
+  for (const band of infoshopBands) {
+    const ok =
+      ryo >= band.cost &&
+      intellect >= band.intellectMin &&
+      (!band.requiresFrag ||
+        (ctx.state.baseline.inventory.cursed_blade_fragment ?? 0) >= 1);
+    activities.push({
+      id: band.id,
+      kind: "action",
+      actionKind: band.id,
+      title: band.title,
+      description: band.desc,
+      category: "shop",
+      cost: 0,
+      available: ok,
+      lockedReason: ok
+        ? undefined
+        : `両 ≥${band.cost}、学識 ≥${band.intellectMin}${band.requiresFrag ? "、呪われし刃の欠片 ≥1" : ""} が要る`,
+    });
+  }
+  if (intelActive !== "") {
     // Pending intel — surface a "read it" script entry. The actual
     // script that runs is decided by onScriptSelect first-wins.
     activities.push({
