@@ -132,11 +132,18 @@ export function WebPlayScreen({
         onExit();
         return;
       }
-      if (showBacklog || showArtBook) return;
-      const k = model.stage.kind;
-      if ((e.key === " " || e.key === "Enter") && (k === "narration" || k === "dialogue")) {
-        e.preventDefault();
-        void sendInput({ type: "next" });
+      if (e.key === " " || e.key === "Enter") {
+        const t = e.target;
+        // Focused HUD / exit button: never let Space/Enter click it.
+        if (t instanceof Element && t.closest(".hud") !== null) {
+          e.preventDefault();
+        }
+        if (showBacklog || showArtBook) return;
+        const k = model.stage.kind;
+        if (k === "narration" || k === "dialogue") {
+          e.preventDefault();
+          void sendInput({ type: "next" });
+        }
       }
     };
     window.addEventListener("keydown", onKey);
@@ -154,7 +161,13 @@ export function WebPlayScreen({
       </div>
       <div className="hud">
         {onExit && (
-          <button className="hud-btn" onClick={onExit}>
+          <button
+            className="hud-btn"
+            tabIndex={-1}
+            onClick={() => {
+              if (window.confirm("選単に戻りますか？")) onExit();
+            }}
+          >
             ← 主菜单
           </button>
         )}
