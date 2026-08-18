@@ -320,6 +320,7 @@ function buildSnapshot(activities: HubActivity[], ctx: Ctx): Output {
       affections: buildAffectionSnapshots(ctx),
       activities,
     },
+    visualState: ctx.state.baseline.visuals,
   };
 }
 
