@@ -185,11 +185,11 @@ export function WebPlayScreen({
       <div className="hud">
         {onExit && (
           <button className="hud-btn" onClick={onExit}>
-            ← 主菜单
+            ← メインメニュー
           </button>
         )}
         <button className="hud-btn" onClick={() => setShowBacklog(true)}>
-          回看
+          ログ
         </button>
         <button className="hud-btn" onClick={() => setShowArtBook(true)}>
           設定集
@@ -352,7 +352,7 @@ function BacklogOverlay({
     <div className="backlog-overlay" onClick={onClose}>
       <div className="backlog-inner" onClick={(e) => e.stopPropagation()}>
         <div className="backlog-head">
-          <span>回看</span>
+          <span>ログ</span>
           <button className="hud-btn" onClick={onClose}>
             閉じる
           </button>

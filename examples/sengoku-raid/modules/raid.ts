@@ -627,7 +627,7 @@ function buildHubMenu(ctx: Ctx): Output {
   }> = [
     {
       id: "infoshop_basic",
-      title: "情報屋：次回 raid のスポーン覚書（50 両）",
+      title: "情報屋：次回出立の出没覚書（50 両）",
       desc: "次の出帰り先の鬼の出方を知る",
       cost: 50,
       intellectMin: 0,
@@ -636,7 +636,7 @@ function buildHubMenu(ctx: Ctx): Output {
     {
       id: "infoshop_loot",
       title: "情報屋：稀少な収穫地（100 両、学識 30+）",
-      desc: "次の出帰り先の最良 loot zone を知る",
+      desc: "次の出帰り先の最良の収穫地を知る",
       cost: 100,
       intellectMin: 30,
       requiresFrag: false,
@@ -651,8 +651,8 @@ function buildHubMenu(ctx: Ctx): Output {
     },
     {
       id: "infoshop_hidden",
-      title: "情報屋：隠し zone の坐標（300 両、学識 80+、欠片 1）",
-      desc: "宝峰山の隠し zone への足跡を知る",
+      title: "情報屋：隠し地点の座標（300 両、学識 80+、欠片 1）",
+      desc: "宝峰山の隠し地点への足跡を知る",
       cost: 300,
       intellectMin: 80,
       requiresFrag: true,
