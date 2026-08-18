@@ -296,11 +296,17 @@ function StatusBar({ snapshot }: { snapshot: HubSnapshot }) {
       <span className="status-day">
         Day {snapshot.day}/{snapshot.maxDay} · {snapshot.slotName}
       </span>
-      {snapshot.stats.map((s) => (
-        <span key={s.id} className="status-stat">
-          {s.name} {s.value}/{s.max}
-        </span>
-      ))}
+      {snapshot.stats.map((s) => {
+        // Storage ceilings (両 /99999, 脈絡 /99) read as debug caps.
+        // Real meters (体力, 霊体化 /100) keep the denominator (#39).
+        const showMax = s.max > 0 && s.max !== 99 && s.max < 1000;
+        return (
+          <span key={s.id} className="status-stat">
+            {s.name} {s.value}
+            {showMax ? `/${s.max}` : ""}
+          </span>
+        );
+      })}
       {snapshot.affections.map((a) => (
         <span key={a.id} className="status-affection">
           {a.name} ♥{a.value}
