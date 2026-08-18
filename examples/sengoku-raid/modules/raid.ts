@@ -758,7 +758,25 @@ function buildHubMenu(ctx: Ctx): Output {
     });
   }
 
-  return buildSnapshot(activities, ctx);
+  const hiddenShop = activities.filter(
+    (a) => a.category === "shop" && !a.available,
+  ).length;
+  const visible = activities.filter(
+    (a) => !(a.category === "shop" && !a.available),
+  );
+  if (hiddenShop > 0) {
+    visible.push({
+      id: "shop_locked_hint",
+      kind: "action",
+      title: "まだ素材が足りません",
+      description: "両・学識・素材が揃えば、強化や高い情報屋が開く",
+      category: "shop",
+      cost: 0,
+      available: false,
+    });
+  }
+
+  return buildSnapshot(visible, ctx);
 }
 
 function buildRaidMenu(ctx: Ctx): Output {
