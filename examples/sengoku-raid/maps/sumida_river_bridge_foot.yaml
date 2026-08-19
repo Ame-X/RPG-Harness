@@ -2,6 +2,7 @@ id: sumida_river_bridge_foot
 name: 橋の袂
 chain: sumida_river
 difficulty: 2
+description: 隅田河の入口。葦が足首より高く、汽水の臭いが鼻を打つ。
 bg: assets/backgrounds/sumida-bridge
 entry_narration: 葦の藪が、足首より高く伸びている。汽水の臭いが鼻を打つ。
 connections:

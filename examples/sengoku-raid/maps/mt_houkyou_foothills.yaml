@@ -2,6 +2,7 @@ id: mt_houkyou_foothills
 name: 麓
 chain: mt_houkyou
 difficulty: 3
+description: 砲響山の麓。焼け石の唸りが地の底から響く。
 bg: assets/backgrounds/houkyou-foothills
 entry_narration: 焼け石の唸りが、地の底から響く。靴底の革がじりじりと焦げる音がする。
 connections:

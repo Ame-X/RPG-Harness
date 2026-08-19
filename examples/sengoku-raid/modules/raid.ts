@@ -769,7 +769,11 @@ function buildHubMenu(ctx: Ctx): Output {
       actionKind: "depart",
       payload: { chain },
       title: `出立 — ${label}（難度 ${entry.difficulty ?? 1}）`,
-      description: entry.description,
+      description:
+        entry.description ||
+        (typeof entry.custom?.entry_narration === "string"
+          ? entry.custom.entry_narration
+          : undefined),
       category: "raid",
       cost: 0,
       available: hpFull,
