@@ -233,6 +233,14 @@ function getMap(ctx: Ctx, mapId: string): MapDef | undefined {
   return ctx.game.maps?.find((m) => m.id === mapId);
 }
 
+// Entry maps are always extract: otherwise 砲響山麓 (and swamp edge) are
+// one-way doors — the only connection is into combat, so a wrecked
+// player has to die to leave. Designated isExtract zones still extract.
+function canExtractHere(map: MapDef, raid: { entryMapId: string }): boolean {
+  return Boolean(map.isExtract) || map.id === raid.entryMapId;
+}
+
+
 // Chain → entry map id. Each chain's expedition starts at its
 // entry map (the first map the player lands on when they "depart"
 // for that chain). Hard-coded because every chain has a distinct
@@ -892,7 +900,7 @@ function buildRaidMenu(ctx: Ctx): Output {
         available: true,
       });
     }
-    if (map.isExtract) {
+    if (canExtractHere(map, m.raid)) {
       activities.push({
         id: "extract",
         kind: "action",
@@ -908,7 +916,7 @@ function buildRaidMenu(ctx: Ctx): Output {
       const targetMap = getMap(ctx, conn.target);
       const targetInst = m.raid.visited[conn.target];
       const visitedNote = targetInst?.visited ? "（既訪）" : "";
-      const extractNote = targetMap?.isExtract ? "（撤退可）" : "";
+      const extractNote = targetMap && canExtractHere(targetMap, m.raid) ? "（撤退可）" : "";
       activities.push({
         id: `move:${conn.target}`,
         kind: "action",
@@ -2006,8 +2014,8 @@ const extractHandler: ActionHandler = (ctx) => {
   if (!m.raid) return {};
   const map = currentMap(ctx);
   if (!map) return {};
-  if (!map.isExtract) {
-    return denial(`${map.name}は撤退点ではない。社か杜まで戻れ。`);
+  if (!canExtractHere(map, m.raid)) {
+    return denial(`${map.name}は撤退点ではない。麓か社まで戻れ。`);
   }
   endRaidExtract(ctx);
   return {};
