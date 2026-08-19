@@ -914,7 +914,7 @@ function buildRaidMenu(ctx: Ctx): Output {
         kind: "action",
         actionKind: "move",
         payload: { mapId: conn.target },
-        title: `${conn.dir}へ進む — ${targetMap?.name ?? conn.target}${visitedNote}${extractNote}`,
+        title: `${moveDirLead(conn.dir)} — ${targetMap?.name ?? conn.target}${visitedNote}${extractNote}`,
         category: "raid",
         cost: 0,
         available: true,
@@ -928,6 +928,13 @@ function buildRaidMenu(ctx: Ctx): Output {
 // ============================================================================
 // Helpers
 // ============================================================================
+
+// Connection `dir` is an id: 上/北/奥 take へ進む; verbs (登る/戻る) and 横 already read as motion.
+function moveDirLead(dir: string): string {
+  if (dir === "横" || /[る]$/.test(dir)) return dir;
+  return `${dir}へ進む`;
+}
+
 
 // "Loot" = any item whose .md frontmatter carries a numeric `sell_value`
 // AND is not flagged `material: true`. Materials (oni_horn, soul_shard,
