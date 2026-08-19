@@ -1,0 +1,23 @@
+name: 麓など chain entry から大名府へ撤退できる
+description: |
+  砲響山麓 is the chain entry and is not isExtract in yaml. After depart,
+  extract must still appear — otherwise the only row is 登る into combat
+  and a wrecked player has to die to leave (#53).
+state:
+  baseline:
+    completedScripts:
+      - 000_intro
+  sengoku-raid:
+    raid: null
+maxSteps: 20
+inputs:
+  - type: doActivity
+    id: depart:mt_houkyou
+  - type: next
+assertions:
+  - kind: activity
+    id: extract
+    titleIncludes: 大名府に戻る
+  - kind: activity
+    id: move:mt_houkyou_stone_paths
+    titleIncludes: 石畳の道
