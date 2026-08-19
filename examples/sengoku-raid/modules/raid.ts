@@ -534,7 +534,7 @@ function buildHubMenu(ctx: Ctx): Output {
       id: "sell_all_loot",
       kind: "action",
       actionKind: "sell_all_loot",
-      title: `戦利品を炼器師に売る（${total} 両）`,
+      title: `戦利品を錬器師に売る（${total} 両）`,
       description: lootIds.map(([id, n]) => `${itemName(ctx, id)} ×${n}`).join("、"),
       category: "shop",
       cost: 0,
@@ -553,14 +553,14 @@ function buildHubMenu(ctx: Ctx): Output {
     id: "upgrade_mundane",
     kind: "action",
     actionKind: "upgrade_mundane",
-    title: "炼器師に整え直させる（威力 +2、脈絡: 凡 +1）",
-    description: "魂石碎片 ×3 + 100 両",
+    title: "錬器師に整え直させる（威力 +2、脈絡: 凡 +1）",
+    description: "魂石の欠片 ×3 + 100 両",
     category: "shop",
     cost: 0,
     available: canMundane,
     lockedReason: canMundane
       ? undefined
-      : `魂石碎片 ≥3（現在 ${shards}）、両 ≥100（現在 ${ryoNow}）`,
+      : `魂石の欠片 ≥3（現在 ${shards}）、両 ≥100（現在 ${ryoNow}）`,
   });
   const canPure = horns >= 1 && ryoNow >= 80;
   activities.push({
@@ -1476,7 +1476,7 @@ const sellAllLootHandler: ActionHandler = (ctx) => {
   inventoryDelta.ryo = (inventoryDelta.ryo ?? 0) + total;
   return {
     deltas: { inventory: inventoryDelta },
-    narrations: [`炼器師に納めた：${lines.join("、")}。合計 ${total} 両。`],
+    narrations: [`錬器師に納めた：${lines.join("、")}。合計 ${total} 両。`],
   };
 };
 
@@ -1488,10 +1488,10 @@ const upgradeMundaneHandler: ActionHandler = (ctx) => {
   const shards = ctx.state.baseline.inventory.soul_shard ?? 0;
   const ryo = ctx.state.baseline.inventory.ryo ?? 0;
   if (shards < 3) {
-    return denial(`炼器師「魂石碎片が足りない。あと ${3 - shards} 枚要る。」`);
+    return denial(`錬器師「魂石の欠片が足りない。あと ${3 - shards} 枚要る。」`);
   }
   if (ryo < 100) {
-    return denial(`炼器師「持ち合わせが ${ryo} 両か。あと ${100 - ryo} 両要る。」`);
+    return denial(`錬器師「持ち合わせが ${ryo} 両か。あと ${100 - ryo} 両要る。」`);
   }
   const wid = ctx.state.baseline.equippedWeaponId;
   const deltas: StateDelta = {
@@ -1502,7 +1502,7 @@ const upgradeMundaneHandler: ActionHandler = (ctx) => {
   return {
     deltas,
     narrations: [
-      `炼器師は無言で碎片を炉に投じた。一夜明け、妖刀の刃に新しい紋様が浮いている——威力 +2、脈絡: 凡 +1。`,
+      `錬器師は無言で欠片を炉に投じた。一夜明け、妖刀の刃に新しい紋様が浮いている——威力 +2、脈絡: 凡 +1。`,
     ],
   };
 };
@@ -1536,11 +1536,11 @@ const upgradeOniHandler: ActionHandler = (ctx) => {
   const ryo = ctx.state.baseline.inventory.ryo ?? 0;
   if (horns < 1 || frags < 1) {
     return denial(
-      `炼器師「鬼の角 1 + 呪われし刃の欠片 1 が要る。短期的に強くなる代わり、後戻りはできぬ」`,
+      `錬器師「鬼の角 1 + 呪われし刃の欠片 1 が要る。短期的に強くなる代わり、後戻りはできぬ」`,
     );
   }
   if (ryo < 120) {
-    return denial(`炼器師「持ち合わせが ${ryo} 両か。120 両要る」`);
+    return denial(`錬器師「持ち合わせが ${ryo} 両か。120 両要る」`);
   }
   const wid = ctx.state.baseline.equippedWeaponId;
   const deltas: StateDelta = {
@@ -1552,7 +1552,7 @@ const upgradeOniHandler: ActionHandler = (ctx) => {
   return {
     deltas,
     narrations: [
-      `炼器師は炉に欠片を投じた。炎が黒く立ち上り、刀の刃に鬼の歯のような連紋が浮く——威力 +4、霊体化 +5、脈絡: 鬼 +1。`,
+      `錬器師は炉に欠片を投じた。炎が黒く立ち上り、刀の刃に鬼の歯のような連紋が浮く——威力 +4、霊体化 +5、脈絡: 鬼 +1。`,
     ],
   };
 };
