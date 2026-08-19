@@ -1690,7 +1690,7 @@ function infoshopHandler(
     return {
       deltas,
       narrations: [
-        `情報屋は折り紙を差し出した。「読みなさい——大名府に戻ったら、すぐに」`,
+        `情報屋は折り紙を差し出した。「読みなさい——今すぐ、この場で」`,
       ],
     };
   };
