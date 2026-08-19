@@ -1,0 +1,30 @@
+name: 斬る row は体力表記で、公式を出さない
+description: |
+  Seed 黒沼地 encounter. Attack title uses 体力, not English HP.
+  Designer formula belongs in code, not the player row (#56).
+state:
+  baseline:
+    completedScripts:
+      - 000_intro
+    currentMapId: kuro_swamp_ruined_hut
+  sengoku-raid:
+    raid:
+      chain: kuro_swamp
+      entryMapId: kuro_swamp_edge
+      turnsTaken: 1
+      pendingLoot: {}
+      visited:
+        kuro_swamp_ruined_hut:
+          visited: true
+          searched: false
+          encounter:
+            enemyId: oni_lesser
+            enemyHp: 8
+            enemyHpMax: 8
+          encounterCleared: false
+          pendingLoot: {}
+inputs: []
+assertions:
+  - kind: activity
+    id: attack
+    titleIncludes: 体力 8/8
