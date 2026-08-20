@@ -224,6 +224,11 @@ body {
   color: var(--dim);
   font-size: 12px;
 }
+.hub-advance-hint {
+  margin: 0 0 12px;
+  color: var(--dim);
+  font-size: 12px;
+}
 
 /* ---------- choice / hub / scriptComplete ---------- */
 .choice-panel,

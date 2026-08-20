@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import type { AssetSpec, Game } from "@rpg-harness/engine";
 
-// 設定集 — the in-game art book. A pure projection of the game's
+// 図鑑 — the in-game art book. A pure projection of the game's
 // descriptive assets: sheet-kind assets (master / turnaround /
 // expression grids) plus in-game portraits, grouped per character via
 // refs.characters. Nothing here is a new store — the gallery shows
@@ -28,10 +28,10 @@ export function ArtBook({
 
   if (packs.length === 0) {
     return (
-      <div className="backlog-overlay" onClick={onClose}>
+      <div className="backlog-overlay" onClick={onClose} role="dialog" aria-label="図鑑">
         <div className="backlog-inner" onClick={(e) => e.stopPropagation()}>
           <div className="backlog-head">
-            <span>設定集</span>
+            <span>図鑑</span>
             <button className="hud-btn" onClick={onClose}>
               閉じる
             </button>
@@ -45,10 +45,10 @@ export function ArtBook({
   const pack = packs[Math.min(active, packs.length - 1)]!;
 
   return (
-    <div className="backlog-overlay" onClick={onClose}>
+    <div className="backlog-overlay" onClick={onClose} role="dialog" aria-label="図鑑">
       <div className="backlog-inner artbook-inner" onClick={(e) => e.stopPropagation()}>
         <div className="backlog-head">
-          <span>設定集</span>
+          <span>図鑑</span>
           <button className="hud-btn" onClick={onClose}>
             閉じる
           </button>

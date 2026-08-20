@@ -81,7 +81,9 @@ export async function* runScript(
       }
       case "dialogue": {
         const speakerName =
-          ctx.characterNameMap.get(beat.speaker) ?? beat.speaker;
+          beat.speaker === "narrator"
+            ? "語り手"
+            : (ctx.characterNameMap.get(beat.speaker) ?? beat.speaker);
         // Resolve a candidate emotion against the character's
         // portraits map. Hit → swap the slot the speaker already
         // occupies (any slot currently showing one of their portrait

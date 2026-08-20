@@ -47,7 +47,9 @@ interface Props {
   game: Game;
   assetUrls: Record<string, string>;
   initialState?: ComposedState;
+  initialBacklog?: BacklogEntry[];
   onState?: (state: ComposedState) => void;
+  onBacklog?: (backlog: BacklogEntry[]) => void;
   onExit?: () => void;
 }
 
@@ -55,10 +57,15 @@ export function WebPlayScreen({
   game,
   assetUrls,
   initialState,
+  initialBacklog,
   onState,
+  onBacklog,
   onExit,
 }: Props) {
-  const [model, dispatch] = useReducer(modelReducer, initialModel);
+  const [model, dispatch] = useReducer(modelReducer, {
+    ...initialModel,
+    backlog: initialBacklog ?? [],
+  });
   const engineRef = useRef<Engine | null>(null);
   const runnerRef = useRef<AsyncGenerator<Output, void, Input> | null>(null);
   const processingRef = useRef(false);
@@ -106,6 +113,10 @@ export function WebPlayScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game, initialState]);
 
+  useEffect(() => {
+    onBacklog?.(model.backlog);
+  }, [model.backlog, onBacklog]);
+
   const sendInput = useCallback(
     async (input: Input) => {
       if (processingRef.current) return;
@@ -123,28 +134,54 @@ export function WebPlayScreen({
     [commit],
   );
 
-  // Keyboard: Space/Enter advances text beats; Esc exits. Selection on
+  // Keyboard: Space/Enter advances text beats; Esc closes backlog/artbook
+  // first (CLI overlay-first), then exits to hub. Selection on
   // choice/hub/scriptComplete is click-driven (each option carries its
   // own index/id), so no cursor key-walking is needed here.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && onExit) {
-        onExit();
+      if (e.key === "Escape") {
+        if (showBacklog) {
+          setShowBacklog(false);
+        } else if (showArtBook) {
+          setShowArtBook(false);
+        } else if (onExit) {
+          onExit();
+        }
         return;
       }
-      if (showBacklog || showArtBook) return;
-      const k = model.stage.kind;
-      if ((e.key === " " || e.key === "Enter") && (k === "narration" || k === "dialogue")) {
-        e.preventDefault();
-        void sendInput({ type: "next" });
+      if (e.key === " " || e.key === "Enter") {
+        const t = e.target;
+        // Focused HUD / exit button: never let Space/Enter click it.
+        if (t instanceof Element && t.closest(".hud") !== null) {
+          e.preventDefault();
+        }
+        if (showBacklog || showArtBook) return;
+        const k = model.stage.kind;
+        if (k === "narration" || k === "dialogue") {
+          e.preventDefault();
+          void sendInput({ type: "next" });
+        }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [model.stage.kind, showBacklog, showArtBook, sendInput, onExit]);
 
+  const advanceIfText = (e: React.MouseEvent) => {
+    if (showBacklog || showArtBook) return;
+    const t = e.target as HTMLElement | null;
+    if (t?.closest(".hud, .hub-panel, .choice-panel, .ended-panel, .backlog-overlay, .artbook")) {
+      return;
+    }
+    const k = model.stage.kind;
+    if (k === "narration" || k === "dialogue") {
+      void sendInput({ type: "next" });
+    }
+  };
+
   return (
-    <div className="play-root">
+    <div className="play-root" onClick={advanceIfText}>
       <VisualLayer visuals={model.visuals} assetMap={assetMap} assetUrls={assetUrls} />
       {model.stage.kind === "hubMenu" && (
         <StatusBar snapshot={model.stage.snapshot} />
@@ -154,17 +191,25 @@ export function WebPlayScreen({
       </div>
       <div className="hud">
         {onExit && (
-          <button className="hud-btn" onClick={onExit}>
-            ← 主菜单
+          <button
+            className="hud-btn"
+            tabIndex={-1}
+            onClick={() => {
+              if (window.confirm("選単に戻りますか？")) onExit();
+            }}
+          >
+            ← メインメニュー
           </button>
         )}
-        {model.backlog.length > 0 && (
-          <button className="hud-btn" onClick={() => setShowBacklog(true)}>
-            回看
-          </button>
-        )}
-        <button className="hud-btn" onClick={() => setShowArtBook(true)}>
-          設定集
+        <button className="hud-btn" onClick={() => setShowBacklog(true)}>
+          ログ
+        </button>
+        <button
+          className="hud-btn"
+          onClick={() => setShowArtBook(true)}
+          aria-label="図鑑"
+        >
+          図鑑
         </button>
       </div>
       {showBacklog && (
@@ -235,6 +280,7 @@ function StageView({
     case "hubMenu":
       return (
         <div className="hub-panel">
+          <p className="hub-advance-hint">テキストは Space / クリックで進めます</p>
           <ul className="activity-list">
             {stage.snapshot.activities.map((a) => (
               <li key={a.id}>
@@ -293,14 +339,23 @@ function StageView({
 function StatusBar({ snapshot }: { snapshot: HubSnapshot }) {
   return (
     <div className="status-bar">
-      <span className="status-day">
-        Day {snapshot.day}/{snapshot.maxDay} · {snapshot.slotName}
-      </span>
-      {snapshot.stats.map((s) => (
-        <span key={s.id} className="status-stat">
-          {s.name} {s.value}/{s.max}
+      {snapshot.maxDay > 0 && (
+        <span className="status-day">
+          Day {snapshot.day}/{snapshot.maxDay}
+          {snapshot.slotName ? ` · ${snapshot.slotName}` : ""}
         </span>
-      ))}
+      )}
+      {snapshot.stats.map((s) => {
+        // Storage ceilings (両 /99999, 脈絡 /99) read as debug caps.
+        // Real meters (体力, 霊体化 /100) keep the denominator (#39).
+        const showMax = s.max > 0 && s.max !== 99 && s.max < 1000;
+        return (
+          <span key={s.id} className="status-stat">
+            {s.name} {s.value}
+            {showMax ? `/${s.max}` : ""}
+          </span>
+        );
+      })}
       {snapshot.affections.map((a) => (
         <span key={a.id} className="status-affection">
           {a.name} ♥{a.value}
@@ -321,12 +376,15 @@ function BacklogOverlay({
     <div className="backlog-overlay" onClick={onClose}>
       <div className="backlog-inner" onClick={(e) => e.stopPropagation()}>
         <div className="backlog-head">
-          <span>回看</span>
+          <span>ログ</span>
           <button className="hud-btn" onClick={onClose}>
             閉じる
           </button>
         </div>
         <div className="backlog-scroll">
+          {entries.length === 0 && (
+            <p className="backlog-narration">まだログがありません</p>
+          )}
           {entries.map((entry, i) => {
             if (entry.kind === "sceneBreak") return <hr key={i} className="scene-break" />;
             if (entry.kind === "dialogue")
