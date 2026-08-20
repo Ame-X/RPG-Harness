@@ -2,6 +2,8 @@
 id: encounter_kagari_first
 title: 三叉路の出会い
 characters: [kagari]
+defaultPortraits:
+  - { characterId: kagari, emotion: default }
 ---
 
 :cg assets/cgs/encounter-kagari-first

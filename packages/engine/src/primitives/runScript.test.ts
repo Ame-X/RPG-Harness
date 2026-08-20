@@ -150,6 +150,26 @@ describe("runScript — inline emotion slot resolution", () => {
       center: "assets/portraits/a-smile",
     });
   });
+
+  test("bare dialogue still places the speaker on center (#38)", async () => {
+    const beats: Beat[] = [
+      { type: "showCg", assetPath: "assets/cgs/x" },
+      { type: "hideCg" },
+      { type: "dialogue", speaker: "a", text: "hi" },
+      { type: "endScript" },
+    ];
+    const ctx = makeCtx(
+      makeGame({ characters: cast(), scripts: [makeScript("s1", { beats })] }),
+    );
+    ctx.state.baseline.currentScriptId = "s1";
+    const script = ctx.scriptMap.get("s1")!;
+    const { outputs } = await drive(runScript(ctx, script), [{ type: "next" }]);
+    const dialogue = outputs[0] as { visualState: { portraits: unknown; cg: unknown } };
+    expect(dialogue.visualState.cg).toBeNull();
+    expect(dialogue.visualState.portraits).toEqual({
+      center: "assets/portraits/a-default",
+    });
+  });
 });
 
 describe("runScript — stage teardown on script end", () => {

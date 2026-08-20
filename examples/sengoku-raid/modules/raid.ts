@@ -320,6 +320,7 @@ function buildSnapshot(activities: HubActivity[], ctx: Ctx): Output {
       affections: buildAffectionSnapshots(ctx),
       activities,
     },
+    visualState: ctx.state.baseline.visuals,
   };
 }
 
@@ -434,6 +435,25 @@ function buildAffectionSnapshots(ctx: Ctx) {
     }));
 }
 
+// Engine evaluateCondition reasons are machine-greppable (affection.kagari,
+// switch.befriended_*, script ids). Rewrite them before they hit the hub
+// menu so the player only sees Japanese copy.
+function playerFacingReason(reason: string, ctx: Ctx): string {
+  let s = reason;
+  for (const c of ctx.game.characters) {
+    s = s.replaceAll(`affection.${c.id}`, `${c.name}の好感度`);
+    s = s.replaceAll(`switch.befriended_${c.id}`, `${c.name}と打ち解けていること`);
+    s = s.replaceAll(`switch.road_${c.id}_2_seen`, `${c.name}との道中を見ていること`);
+    s = s.replaceAll(`character ${c.id}`, c.name);
+  }
+  const scripts = [...ctx.game.scripts].sort((a, b) => b.id.length - a.id.length);
+  for (const script of scripts) {
+    if (script.id && script.title) s = s.replaceAll(script.id, `「${script.title}」`);
+  }
+  s = s.replace(/switch\.\w+/g, "条件");
+  return s.replaceAll("zone_haunt", "回想");
+}
+
 function buildHubMenu(ctx: Ctx): Output {
   const m = moduleState(ctx);
   const activities: HubActivity[] = [];
@@ -457,7 +477,6 @@ function buildHubMenu(ctx: Ctx): Output {
       description: "好感度 +1（50 両）",
       category: "social",
       cost: 0,
-      effectsHint: `${char.name}+1 ryo-50`,
       available: ryo >= 50,
       lockedReason: ryo < 50 ? "両が足りない" : undefined,
     });
@@ -479,7 +498,7 @@ function buildHubMenu(ctx: Ctx): Output {
         category: "social",
         cost: 0,
         available: r.ok,
-        ...(r.ok ? {} : { lockedReason: r.reason }),
+        ...(r.ok ? {} : { lockedReason: playerFacingReason(r.reason ?? "条件不足", ctx) }),
       });
     }
   }
@@ -534,7 +553,7 @@ function buildHubMenu(ctx: Ctx): Output {
       id: "sell_all_loot",
       kind: "action",
       actionKind: "sell_all_loot",
-      title: `戦利品を炼器師に売る（${total} 両）`,
+      title: `戦利品を錬器師に売る（${total} 両）`,
       description: lootIds.map(([id, n]) => `${itemName(ctx, id)} ×${n}`).join("、"),
       category: "shop",
       cost: 0,
@@ -553,14 +572,14 @@ function buildHubMenu(ctx: Ctx): Output {
     id: "upgrade_mundane",
     kind: "action",
     actionKind: "upgrade_mundane",
-    title: "炼器師に整え直させる（威力 +2、脈絡: 凡 +1）",
-    description: "魂石碎片 ×3 + 100 両",
+    title: "錬器師に整え直させる（威力 +2、脈絡: 凡 +1）",
+    description: "魂石の欠片 ×3 + 100 両",
     category: "shop",
     cost: 0,
     available: canMundane,
     lockedReason: canMundane
       ? undefined
-      : `魂石碎片 ≥3（現在 ${shards}）、両 ≥100（現在 ${ryoNow}）`,
+      : `魂石の欠片 ≥3（現在 ${shards}）、両 ≥100（現在 ${ryoNow}）`,
   });
   const canPure = horns >= 1 && ryoNow >= 80;
   activities.push({
@@ -658,30 +677,30 @@ function buildHubMenu(ctx: Ctx): Output {
       requiresFrag: true,
     },
   ];
-  // Only show infoshop band when player can afford the cheapest AND
-  // hasn't already bought intel that's still unread.
-  if (intelActive === "") {
-    for (const band of infoshopBands) {
-      const ok =
-        ryo >= band.cost &&
-        intellect >= band.intellectMin &&
-        (!band.requiresFrag ||
-          (ctx.state.baseline.inventory.cursed_blade_fragment ?? 0) >= 1);
-      activities.push({
-        id: band.id,
-        kind: "action",
-        actionKind: band.id,
-        title: band.title,
-        description: band.desc,
-        category: "shop",
-        cost: 0,
-        available: ok,
-        lockedReason: ok
-          ? undefined
-          : `両 ≥${band.cost}、学識 ≥${band.intellectMin}${band.requiresFrag ? "、呪われし刃の欠片 ≥1" : ""} が要る`,
-      });
-    }
-  } else {
+  // Always list the four-tier catalog (locked/affordable as gated).
+  // Pending unread intel must not hide 100/200/300 — the shop should
+  // still read as a directory, plus a memo row to read (#21).
+  for (const band of infoshopBands) {
+    const ok =
+      ryo >= band.cost &&
+      intellect >= band.intellectMin &&
+      (!band.requiresFrag ||
+        (ctx.state.baseline.inventory.cursed_blade_fragment ?? 0) >= 1);
+    activities.push({
+      id: band.id,
+      kind: "action",
+      actionKind: band.id,
+      title: band.title,
+      description: band.desc,
+      category: "shop",
+      cost: 0,
+      available: ok,
+      lockedReason: ok
+        ? undefined
+        : `両 ≥${band.cost}、学識 ≥${band.intellectMin}${band.requiresFrag ? "、呪われし刃の欠片 ≥1" : ""} が要る`,
+    });
+  }
+  if (intelActive !== "") {
     // Pending intel — surface a "read it" script entry. The actual
     // script that runs is decided by onScriptSelect first-wins.
     activities.push({
@@ -750,7 +769,11 @@ function buildHubMenu(ctx: Ctx): Output {
       actionKind: "depart",
       payload: { chain },
       title: `出立 — ${label}（難度 ${entry.difficulty ?? 1}）`,
-      description: entry.description,
+      description:
+        entry.description ||
+        (typeof entry.custom?.entry_narration === "string"
+          ? entry.custom.entry_narration
+          : undefined),
       category: "raid",
       cost: 0,
       available: hpFull,
@@ -758,7 +781,25 @@ function buildHubMenu(ctx: Ctx): Output {
     });
   }
 
-  return buildSnapshot(activities, ctx);
+  const hiddenShop = activities.filter(
+    (a) => a.category === "shop" && !a.available,
+  ).length;
+  const visible = activities.filter(
+    (a) => !(a.category === "shop" && !a.available),
+  );
+  if (hiddenShop > 0) {
+    visible.push({
+      id: "shop_locked_hint",
+      kind: "action",
+      title: "まだ素材が足りません",
+      description: "両・学識・素材が揃えば、強化や高い情報屋が開く",
+      category: "shop",
+      cost: 0,
+      available: false,
+    });
+  }
+
+  return buildSnapshot(visible, ctx);
 }
 
 function buildRaidMenu(ctx: Ctx): Output {
@@ -790,7 +831,7 @@ function buildRaidMenu(ctx: Ctx): Output {
       id: "imbue:oni",
       kind: "action",
       actionKind: "imbue_oni",
-      title: `鬼の脈に流す（威力 +${Math.max(3, Math.floor(absorb / 2))}、灵体化 +3）`,
+      title: `鬼の脈に流す（威力 +${Math.max(3, Math.floor(absorb / 2))}、霊体化 +3）`,
       description: `「喰らう」の脈絡。刀が跳ね上がる代償に、お主の身体も鬼に近づく`,
       category: "spirit",
       cost: 0,
@@ -814,8 +855,8 @@ function buildRaidMenu(ctx: Ctx): Output {
       id: "attack",
       kind: "action",
       actionKind: "attack",
-      title: `斬る — ${enemyName(ctx, inst.encounter.enemyId)}（HP ${inst.encounter.enemyHp}/${inst.encounter.enemyHpMax}）`,
-      description: "妖刀威力 × (1 + 霊体化×0.04) × ばらつき",
+      title: `斬る — ${enemyName(ctx, inst.encounter.enemyId)}（体力 ${inst.encounter.enemyHp}/${inst.encounter.enemyHpMax}）`,
+      description: "妖刀で斬りつける。霊体化が深いほど傷も深い",
       category: "combat",
       cost: 0,
       available: true,
@@ -857,7 +898,7 @@ function buildRaidMenu(ctx: Ctx): Output {
         kind: "action",
         actionKind: "negotiate_release",
         title: `逃がす — ${enemyName(ctx, inst.encounter.enemyId)}`,
-        description: "霊体化 -2、戦利品なし、その鬼種の zone_haunt 解錠",
+        description: "霊体化 -2、戦利品なし、その鬼種の回想が解錠",
         category: "combat",
         cost: 0,
         available: true,
@@ -1476,7 +1517,7 @@ const sellAllLootHandler: ActionHandler = (ctx) => {
   inventoryDelta.ryo = (inventoryDelta.ryo ?? 0) + total;
   return {
     deltas: { inventory: inventoryDelta },
-    narrations: [`炼器師に納めた：${lines.join("、")}。合計 ${total} 両。`],
+    narrations: [`錬器師に納めた：${lines.join("、")}。合計 ${total} 両。`],
   };
 };
 
@@ -1488,10 +1529,10 @@ const upgradeMundaneHandler: ActionHandler = (ctx) => {
   const shards = ctx.state.baseline.inventory.soul_shard ?? 0;
   const ryo = ctx.state.baseline.inventory.ryo ?? 0;
   if (shards < 3) {
-    return denial(`炼器師「魂石碎片が足りない。あと ${3 - shards} 枚要る。」`);
+    return denial(`錬器師「魂石の欠片が足りない。あと ${3 - shards} 枚要る。」`);
   }
   if (ryo < 100) {
-    return denial(`炼器師「持ち合わせが ${ryo} 両か。あと ${100 - ryo} 両要る。」`);
+    return denial(`錬器師「持ち合わせが ${ryo} 両か。あと ${100 - ryo} 両要る。」`);
   }
   const wid = ctx.state.baseline.equippedWeaponId;
   const deltas: StateDelta = {
@@ -1502,7 +1543,7 @@ const upgradeMundaneHandler: ActionHandler = (ctx) => {
   return {
     deltas,
     narrations: [
-      `炼器師は無言で碎片を炉に投じた。一夜明け、妖刀の刃に新しい紋様が浮いている——威力 +2、脈絡: 凡 +1。`,
+      `錬器師は無言で欠片を炉に投じた。一夜明け、妖刀の刃に新しい紋様が浮いている——威力 +2、脈絡: 凡 +1。`,
     ],
   };
 };
@@ -1536,11 +1577,11 @@ const upgradeOniHandler: ActionHandler = (ctx) => {
   const ryo = ctx.state.baseline.inventory.ryo ?? 0;
   if (horns < 1 || frags < 1) {
     return denial(
-      `炼器師「鬼の角 1 + 呪われし刃の欠片 1 が要る。短期的に強くなる代わり、後戻りはできぬ」`,
+      `錬器師「鬼の角 1 + 呪われし刃の欠片 1 が要る。短期的に強くなる代わり、後戻りはできぬ」`,
     );
   }
   if (ryo < 120) {
-    return denial(`炼器師「持ち合わせが ${ryo} 両か。120 両要る」`);
+    return denial(`錬器師「持ち合わせが ${ryo} 両か。120 両要る」`);
   }
   const wid = ctx.state.baseline.equippedWeaponId;
   const deltas: StateDelta = {
@@ -1552,7 +1593,7 @@ const upgradeOniHandler: ActionHandler = (ctx) => {
   return {
     deltas,
     narrations: [
-      `炼器師は炉に欠片を投じた。炎が黒く立ち上り、刀の刃に鬼の歯のような連紋が浮く——威力 +4、霊体化 +5、脈絡: 鬼 +1。`,
+      `錬器師は炉に欠片を投じた。炎が黒く立ち上り、刀の刃に鬼の歯のような連紋が浮く——威力 +4、霊体化 +5、脈絡: 鬼 +1。`,
     ],
   };
 };
@@ -1649,7 +1690,7 @@ function infoshopHandler(
     return {
       deltas,
       narrations: [
-        `情報屋は折り紙を差し出した。「読みなさい——大名府に戻ったら、すぐに」`,
+        `情報屋は折り紙を差し出した。「読みなさい——今すぐ、この場で」`,
       ],
     };
   };

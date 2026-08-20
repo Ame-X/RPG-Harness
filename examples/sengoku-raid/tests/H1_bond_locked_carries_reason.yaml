@@ -1,4 +1,4 @@
-name: bond_kagari_01 在 affection 不足时显示且 lockedReason 含 affection.kagari
+name: bond_kagari_01 在 affection 不足时显示且 lockedReason 含 篝の好感度
 description: |
   After meeting kagari (intro + encounter_kagari_first complete), but
   before giving any gifts, bond_kagari_01 should appear in the hub
@@ -23,4 +23,4 @@ assertions:
   - kind: activity
     id: script:bond_kagari_01
     available: false
-    lockedReasonIncludes: affection.kagari
+    lockedReasonIncludes: 篝の好感度
